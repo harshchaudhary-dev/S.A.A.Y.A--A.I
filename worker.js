@@ -1,8 +1,18 @@
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type"
 };
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json"
+    }
+  });
 
 export default {
   async fetch(request, env) {
@@ -12,54 +22,78 @@ export default {
       return new Response(null, { headers: corsHeaders });
     }
 
-    if (url.pathname === "/api/chat" && request.method === "POST") {
-      try {
-        const { message, history = [] } = await request.json();
-
-        if (!message || typeof message !== "string") {
-          return Response.json(
-            { error: "Message is required." },
-            { status: 400, headers: corsHeaders }
-          );
-        }
-
-        const messages = [
-          {
-            role: "system",
-            content: "You are SAAYA, an intelligent, friendly personal AI assistant. Respond naturally in the language used by the user, especially Hindi and English. Use clear, helpful and accurate answers. Never claim to know something you do not know. Keep responses conversational."
-          },
-          ...history.slice(-10),
-          {
-            role: "user",
-            content: message
-          }
-        ];
-
-        const result = await env.AI.run(
-          "@cf/openai/gpt-oss-20b",
-          { messages }
-        );
-
-        const reply =
-          result?.choices?.[0]?.message?.content ||
-          result?.response ||
-          "I could not generate a response.";
-
-        return Response.json(
-          { reply },
-          { headers: corsHeaders }
-        );
-      } catch (error) {
-        return Response.json(
-          { error: "SAAYA AI request failed." },
-          { status: 500, headers: corsHeaders }
-        );
-      }
+    if (url.pathname === "/" && request.method === "GET") {
+      return json({
+        status: "online",
+        assistant: "SAAYA",
+        version: "1.1"
+      });
     }
 
-    return Response.json(
-      { status: "online", assistant: "SAAYA" },
-      { headers: corsHeaders }
-    );
+    if (url.pathname !== "/api/chat" || request.method !== "POST") {
+      return json({ error: "Route not found" }, 404);
+    }
+
+    if (!env.AI) {
+      return json({ error: "AI binding is missing" }, 500);
+    }
+
+    try {
+      const body = await request.json();
+      const message = body.message;
+
+      if (typeof message !== "string" || !message.trim()) {
+        return json({ error: "Message is required" }, 400);
+      }
+
+      const history = Array.isArray(body.history)
+        ? body.history
+            .filter(item =>
+              item &&
+              ["user", "assistant"].includes(item.role) &&
+              typeof item.content === "string"
+            )
+            .slice(-8)
+        : [];
+
+      const result = await env.AI.run(
+        "@cf/meta/llama-3.1-8b-instruct",
+        {
+          messages: [
+            {
+              role: "system",
+              content: "You are SAAYA, a helpful personal AI assistant. Reply naturally in Hindi or English according to the user's language. Give accurate, clear and useful answers. Never invent facts."
+            },
+            ...history,
+            {
+              role: "user",
+              content: message.trim()
+            }
+          ],
+          max_tokens: 512,
+          temperature: 0.6
+        }
+      );
+
+      const reply =
+        result?.response ||
+        result?.result?.response ||
+        result?.choices?.[0]?.message?.content;
+
+      if (typeof reply !== "string" || !reply.trim()) {
+        return json({
+          error: "AI returned no text",
+          resultKeys: Object.keys(result || {})
+        }, 502);
+      }
+
+      return json({ reply: reply.trim() });
+
+    } catch (error) {
+      return json({
+        error: "SAAYA AI failed",
+        details: error.message
+      }, 500);
+    }
   }
 };
