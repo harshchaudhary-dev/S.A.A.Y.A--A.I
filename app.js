@@ -1,3 +1,4 @@
+
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
 const $ = id => document.getElementById(id);
@@ -13,12 +14,14 @@ const chatForm = $("chatForm");
 const userInput = $("userInput");
 const micBtn = $("micBtn");
 
+const API_URL = "https://saaya-api.harshchaudhary-codes.workers.dev/api/chat";
+
 let isListening = false;
 let recognition = null;
 
 status.textContent = "SYSTEM ONLINE";
 coreStatus.textContent = "SAAYA ONLINE";
-aiStatus.textContent = "READY";
+aiStatus.textContent = "CONNECTING";
 
 const scene = new THREE.Scene();
 
@@ -210,9 +213,11 @@ function setupRecognition() {
 
   recognition.onerror = event => {
     setListening(false);
-    voiceStatus.textContent = event.error === "not-allowed"
-      ? "MIC PERMISSION DENIED"
-      : "VOICE ERROR: " + event.error;
+
+    voiceStatus.textContent =
+      event.error === "not-allowed"
+        ? "MIC PERMISSION DENIED"
+        : "VOICE ERROR: " + event.error;
   };
 
   recognition.onend = () => setListening(false);
@@ -255,9 +260,10 @@ async function sendMessage(text) {
   chatMessages.appendChild(typing);
 
   coreStatus.textContent = "PROCESSING";
+  aiStatus.textContent = "CONNECTING";
 
   try {
-    const response = await fetch("https://saaya-api.harshchaudhary-codes.workers.dev/api/chat", {
+    const response = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -268,23 +274,33 @@ async function sendMessage(text) {
       })
     });
 
+    const data = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-      throw new Error("AI SERVER ERROR");
+      throw new Error(
+        data.details || data.error || `HTTP ERROR ${response.status}`
+      );
     }
 
-    const data = await response.json();
+    if (!data.reply) {
+      throw new Error("AI returned an empty response");
+    }
 
     typing.remove();
 
-    const reply = data.reply || "I could not generate a response.";
-
-    addMessage(reply, "assistant");
-    speak(reply);
+    addMessage(data.reply, "assistant");
+    speak(data.reply);
 
     aiStatus.textContent = "CONNECTED";
+
   } catch (error) {
     typing.remove();
-    addMessage("SAAYA AI connection is not configured yet. Please check the AI server.", "assistant");
+
+    addMessage(
+      "SAAYA ERROR: " + error.message,
+      "assistant"
+    );
+
     aiStatus.textContent = "OFFLINE";
   }
 
@@ -316,12 +332,16 @@ function speak(text) {
   const utterance = new SpeechSynthesisUtterance(text);
   const voices = window.speechSynthesis.getVoices();
 
+  const isHindi = /[\u0900-\u097F]/.test(text);
+
   const preferredVoice = voices.find(voice =>
-    /male|daniel|ryan|david|google uk english/i.test(voice.name)
+    isHindi
+      ? voice.lang.toLowerCase().startsWith("hi")
+      : /male|daniel|ryan|david|google uk english/i.test(voice.name)
   );
 
   utterance.voice = preferredVoice || null;
-  utterance.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-GB";
+  utterance.lang = isHindi ? "hi-IN" : "en-GB";
   utterance.rate = 0.88;
   utterance.pitch = 0.82;
 
@@ -332,6 +352,7 @@ setupRecognition();
 
 if ("speechSynthesis" in window) {
   window.speechSynthesis.getVoices();
+
   window.speechSynthesis.onvoiceschanged = () => {
     window.speechSynthesis.getVoices();
   };
