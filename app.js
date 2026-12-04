@@ -257,7 +257,7 @@ async function sendMessage(text) {
   coreStatus.textContent = "PROCESSING";
 
   try {
-    const response = await fetch("/api/chat", {
+    const response = await fetch("https://saaya-api.harshchaudhary-codes.workers.dev/api/chat", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
