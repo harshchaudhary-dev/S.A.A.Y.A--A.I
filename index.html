@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050816">
+  <meta name="description" content="SAAYA - Your Personal AI Intelligence">
+  <title>SAAYA | AI Intelligence</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="saaya">
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">S</span>
+        <div>
+          <h1>SAAYA</h1>
+          <p>YOUR PERSONAL INTELLIGENCE</p>
+        </div>
+      </div>
+      <div class="system-status">
+        <span class="status-dot"></span>
+        <span id="systemStatus">INITIALIZING</span>
+      </div>
+    </header>
+
+    <section class="workspace">
+
+      <aside class="panel knowledge-panel">
+        <h2>KNOWLEDGE CORE</h2>
+        <button class="feature-btn" data-feature="Music">Music</button>
+        <button class="feature-btn" data-feature="Movies">Movies</button>
+        <button class="feature-btn" data-feature="Science">Science</button>
+        <button class="feature-btn" data-feature="Space">Space</button>
+        <button class="feature-btn" data-feature="Technology">Technology</button>
+        <button class="feature-btn" data-feature="History">History</button>
+      </aside>
+
+      <section class="core-section">
+        <div class="core-info">
+          <p>ARTIFICIAL INTELLIGENCE</p>
+          <h2 id="coreStatus">SAAYA ONLINE</h2>
+        </div>
+
+        <canvas id="aiCore"></canvas>
+
+        <button id="micBtn" class="mic-btn" aria-label="Start voice input">
+          <span>MIC</span>
+        </button>
+
+        <p id="voiceStatus">TAP TO SPEAK</p>
+      </section>
+
+      <aside class="panel system-panel">
+        <h2>SYSTEM STATUS</h2>
+        <div class="system-item">
+          <span>AI ENGINE</span>
+          <strong id="aiStatus">OFFLINE</strong>
+        </div>
+        <div class="system-item">
+          <span>VOICE ENGINE</span>
+          <strong id="voiceEngineStatus">READY</strong>
+        </div>
+        <div class="system-item">
+          <span>MEMORY</span>
+          <strong id="memoryStatus">ACTIVE</strong>
+        </div>
+      </aside>
+
+    </section>
+
+    <section class="conversation-panel">
+      <div class="conversation-header">
+        <h2>CONVERSATION HUB</h2>
+        <button id="clearChatBtn" type="button">CLEAR</button>
+      </div>
+
+      <div id="chatMessages" class="chat-messages">
+        <div class="message assistant-message">
+          Hello. I am SAAYA. Your personal intelligence is ready.
+        </div>
+      </div>
+
+      <form id="chatForm" class="chat-form">
+        <input
+          type="text"
+          id="userInput"
+          placeholder="Talk to SAAYA..."
+          autocomplete="off"
+          required
+        >
+        <button type="submit" id="sendBtn">SEND</button>
+      </form>
+    </section>
+
+    <footer class="footer">
+      SAAYA INTELLIGENCE SYSTEM
+    </footer>
+
+  </main>
+</body>
+</html>
